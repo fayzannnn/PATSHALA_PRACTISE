@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>To-Do List</title>
+</head>
+<body>
+  <h1>To-Do List</h1>
+
+  <input id="title" placeholder="New task" />
+  <button onclick="addTodo()">Add</button>
+
+  <ul id="list"></ul>
+
+  <script>
+    const API = "http://localhost:3001/todos";
+
+    async function loadTodos() {
+      const res = await fetch(API); 
+      const todos = await res.json();
+      document.getElementById("list").innerHTML = todos.map(t => `
+        <li>
+          <input type="checkbox" ${t.completed ? "checked" : ""} onchange="toggle(${t.id}, this.checked)">
+          <span style="${t.completed ? "text-decoration:line-through" : ""}">${t.title}</span>
+          <button onclick="removeTodo(${t.id})">Delete</button>
+        </li>`).join("");
+    }
+
+    async function addTodo() {
+      const input = document.getElementById("title");
+      if (!input.value.trim()) return;
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: input.value }),
+      });
+      input.value = "";
+      loadTodos();
+    }
+
+    async function toggle(id, completed) {
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ completed }),
+      });
+      loadTodos();
+    }
+
+    async function removeTodo(id) {
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+      loadTodos();
+    }
+
+    loadTodos();
+  </script>
+</body>
+</html>
