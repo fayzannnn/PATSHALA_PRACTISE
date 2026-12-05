@@ -15,13 +15,23 @@
   <script>
     const API = "http://localhost:3001/todos";
 
+    function escapeHtml(value) {
+      const element = document.createElement("span");
+      element.textContent = value;
+      return element.innerHTML;
+    }
+
     async function loadTodos() {
       const res = await fetch(API); 
       const todos = await res.json();
       document.getElementById("list").innerHTML = todos.map(t => `
         <li>
           <input type="checkbox" ${t.completed ? "checked" : ""} onchange="toggle(${t.id}, this.checked)">
-          <span style="${t.completed ? "text-decoration:line-through" : ""}">${t.title}</span>
+          <span class="todo-title" style="${t.completed ? "text-decoration:line-through" : ""}">${escapeHtml(t.title)}</span>
+          <input class="todo-edit-input" value="${escapeHtml(t.title)}" hidden>
+          <button onclick="editTitle(this)">Edit</button>
+          <button onclick="saveTitle(${t.id}, this)" hidden>Save</button>
+          <button onclick="cancelEdit(this)" hidden>Cancel</button>
           <button onclick="removeTodo(${t.id})">Delete</button>
         </li>`).join("");
     }
@@ -45,6 +55,62 @@
         body: JSON.stringify({ completed }),
       });
       loadTodos();
+    }
+
+    function editTitle(button) {
+      const item = button.closest("li");
+      item.querySelector(".todo-title").hidden = true;
+      const input = item.querySelector(".todo-edit-input");
+      input.hidden = false;
+      input.focus();
+      input.select();
+      button.hidden = true;
+      item.querySelector("button[onclick^='saveTitle']").hidden = false;
+      item.querySelector("button[onclick='cancelEdit(this)']").hidden = false;
+    }
+
+    async function saveTitle(id, button) {
+      const item = button.closest("li");
+      const input = item.querySelector(".todo-edit-input");
+      const title = input.value.trim();
+      if (!title) {
+        alert("Task title cannot be empty.");
+        input.focus();
+        return;
+      }
+      if (title === item.querySelector(".todo-title").textContent) {
+        cancelEdit(item.querySelector("button[onclick='cancelEdit(this)']"));
+        return;
+      }
+
+      const res = await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        alert(error.error || "Could not update task.");
+        return;
+      }
+
+      const titleElement = item.querySelector(".todo-title");
+      titleElement.textContent = title;
+      titleElement.hidden = false;
+      input.value = title;
+      input.hidden = true;
+      item.querySelector("button[onclick^='editTitle']").hidden = false;
+      button.hidden = true;
+      item.querySelector("button[onclick='cancelEdit(this)']").hidden = true;
+    }
+
+    function cancelEdit(button) {
+      const item = button.closest("li");
+      item.querySelector(".todo-edit-input").hidden = true;
+      item.querySelector(".todo-title").hidden = false;
+      item.querySelector("button[onclick^='editTitle']").hidden = false;
+      item.querySelector("button[onclick^='saveTitle']").hidden = true;
+      button.hidden = true;
     }
 
     async function removeTodo(id) {

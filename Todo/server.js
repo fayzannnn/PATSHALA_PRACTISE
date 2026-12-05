@@ -37,32 +37,37 @@ app.get("/todos", handle(async (req, res) => {
   res.json(rows);
 }));
 
-// READ one
 app.get("/todos/:id",handle(async (req, res) => {
   const [rows] = await pool.execute("SELECT * FROM todos WHERE id = ?", [req.params.id]);
   res.json(rows[0]);
 }));
 
-// // UPDATE (title and/or completed)
 
 app.put("/todos/:id", handle(async (req, res) => {
   const fields = [];
-     const values = [];
+  const values = [];
 
-   if (req.body.completed !== undefined) {
-     fields.push("completed = ?");
-     values.push(req.body.completed ? 1 : 0);
-       }
+  if (req.body.title !== undefined) {
+    const title = String(req.body.title).trim();
+    if (!title) return res.status(400).json({ error: "Title cannot be empty" });
+    fields.push("title = ?");
+    values.push(title);
+  }
+
+  if (req.body.completed !== undefined) {
+    fields.push("completed = ?");
+    values.push(req.body.completed ? 1 : 0);
+  }
+
   const [result] = await pool.execute(
-     `UPDATE todos SET ${fields.join(", ")} WHERE id = ?`,
-     [...values, req.params.id]
-   );
+    `UPDATE todos SET ${fields.join(", ")} WHERE id = ?`,
+    [...values, req.params.id]
+  );
   if (result.affectedRows === 0) return res.status(404).json({ error: "Todo not found" });
-   const [rows] = await pool.execute("SELECT * FROM todos WHERE id = ?", [req.params.id]);
-   res.json(rows[0]);
- }));
+  const [rows] = await pool.execute("SELECT * FROM todos WHERE id = ?", [req.params.id]);
+  res.json(rows[0]);
+}));
 
-// // DELETE
  app.delete("/todos/:id", handle(async (req, res) => {
    const [result] = await pool.execute("DELETE FROM todos WHERE id = ?", [req.params.id]);
    if (result.affectedRows === 0) return res.status(404).json({ error: "Todo not found" });
