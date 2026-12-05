@@ -1,11 +1,12 @@
 import { useState } from 'react'
 
 
-import './App.css'
+
+import Todos from './component/todo'
 
 function App() {
   return (
-  
+  <Todos/>
   
   )
 }
