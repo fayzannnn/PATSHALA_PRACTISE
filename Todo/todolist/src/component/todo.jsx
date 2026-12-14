@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API = "http://localhost:3001/todos";
+const API = "http://localhost:3002/todos";
 
 export default function Todos() {
   const [todos, setTodos] = useState([]);
